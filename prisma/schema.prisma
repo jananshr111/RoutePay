@@ -1,0 +1,498 @@
+// RoutePay database schema
+// PostgreSQL via Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  OPERATIONS
+  DRIVER
+  VIEWER
+}
+
+enum AssignmentType {
+  REGULAR
+  RESCUE
+}
+
+enum PayrollStatus {
+  DRAFT
+  CALCULATED
+  UNDER_REVIEW
+  APPROVED
+  LOCKED
+}
+
+enum PayrollPeriod {
+  DAILY
+  WEEKLY
+}
+
+enum StaffingMode {
+  FIXED
+  VOLUME
+}
+
+enum ExceptionType {
+  OVER_CAPACITY
+  RESCUE_LIMIT_EXCEEDED
+  UNDER_STAFFED
+  UNRESOLVED_SHIPMENTS
+  OTHER
+}
+
+enum ExceptionStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                     String                  @id @default(uuid())
+  email                  String                  @unique
+  passwordHash           String
+  name                   String
+  role                   Role
+  isActive               Boolean                 @default(true)
+  // Legacy column retained for data compatibility, never grants permissions.
+  canApprovePayroll      Boolean                 @default(false)
+  legacyRole             String?
+  driverId               String?                 @unique
+  driver                 Driver?                 @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  viewerPermissions      ViewerPermission[]
+  integrationCredentials IntegrationCredential[]
+  configurationVersions  ConfigurationVersion[]
+  routeAuthorizations    RouteAuthorization[]
+  // Bumped on password change; tokens carrying an older `ver` are rejected.
+  tokenVersion           Int                     @default(0)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  configHistoryEntries ConfigHistory[]        @relation("ConfigChangedBy")
+  payrollApprovals     PayrollRecord[]        @relation("PayrollApprovedBy")
+  exceptionsResolved   OperationalException[] @relation("ExceptionResolvedBy")
+  auditLogs            AuditLog[]
+  importApprovals      ImportApproval[]
+  payrollReviews       PayrollRecord[]        @relation("PayrollReviewedBy")
+  adjustmentsCreated   PayrollAdjustment[]
+
+  @@index([role])
+}
+
+// One operational+financial config snapshot per cycle. Never mutated after
+// creation except via explicit tracked fields; every change is also written
+// to ConfigHistory with previous/new value, user, timestamp, reason.
+model CycleConfig {
+  id      String @id @default(uuid())
+  cycleId String @unique
+  cycle   Cycle  @relation(fields: [cycleId], references: [id])
+
+  // Operational settings
+  regularDriversPerRoute       Int
+  minShipmentsPerDriver        Int
+  maxShipmentsPerDriver        Int
+  maxRescueDrivers             Int
+  maxTotalCapacity             Int?
+  multiDriverPerRoute          Boolean  @default(false) // false = strict one-driver-per-route
+  shipmentTargetPerRoute       Int?
+  maxDriversPerRoute           Int?
+  routeShipmentCapacity        Int?
+  maxConcurrentRoutesPerDriver Int?
+  // FIXED: routes x regularDriversPerRoute (legacy). VOLUME: ceil(inducted / maxShipmentsPerDriver).
+  staffingMode                   StaffingMode @default(FIXED)
+  rescueDriversPerRegularDrivers Int          @default(4)
+  effectiveFrom                DateTime @default(now())
+
+  // Financial settings (Owner-only)
+  fixedWagePerRegularRoute      Decimal  @db.Decimal(12, 2)
+  incentivePerDeliveredShipment Decimal  @db.Decimal(12, 2)
+  fixedRescueWage               Decimal  @db.Decimal(12, 2)
+  rescueDeliveryIncentive       Decimal? @db.Decimal(12, 2)
+  weeklyBudget                  Decimal? @db.Decimal(14, 2)
+  cycleBudget                   Decimal? @db.Decimal(14, 2)
+  currency                      String   @default("EGP")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  version  Int                    @default(1)
+  history  ConfigHistory[]
+  versions ConfigurationVersion[]
+}
+
+// Full audit trail of every config field change across all cycles.
+model ConfigHistory {
+  id            String      @id @default(uuid())
+  cycleConfigId String
+  cycleConfig   CycleConfig @relation(fields: [cycleConfigId], references: [id])
+  fieldName     String
+  previousValue String?
+  newValue      String
+  reason        String
+  changedById   String
+  changedBy     User        @relation("ConfigChangedBy", fields: [changedById], references: [id])
+  changedAt     DateTime    @default(now())
+}
+
+model Cycle {
+  id                   String    @id @default(uuid())
+  name                 String
+  // Explicit normalized station code; legacy cycles are UNASSIGNED, never inferred from names.
+  stationCode          String    @default("UNASSIGNED")
+  date                 DateTime
+  status               String    @default("ACTIVE") // ACTIVE | INDUCTION_COMPLETE | CLOSED
+  inductionCompletedAt DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  config              CycleConfig?
+  routes              Route[]
+  shipments           Shipment[]
+  assignments         Assignment[]
+  payrollRecords      PayrollRecord[]
+  exceptions          OperationalException[]
+  routeAuthorizations RouteAuthorization[]
+  payrollSummaries    CyclePayrollSummary[]
+
+  @@index([date])
+  @@index([stationCode])
+}
+
+model Route {
+  id                     String   @id @default(uuid())
+  routeId                String // external route identifier from station system
+  cycleId                String
+  cycle                  Cycle    @relation(fields: [cycleId], references: [id])
+  shipmentCount          Int      @default(0) // auto-updated as shipments are inducted
+  requiredRegularDrivers Int? // computed from config + planned shipment volume
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  shipments      Shipment[]
+  assignments    Assignment[]
+  authorizations RouteAuthorization[]
+
+  @@unique([cycleId, routeId])
+  @@index([cycleId])
+}
+
+// Shipment events received continuously from Station Induct Integration.
+model Shipment {
+  id            String   @id @default(uuid())
+  shipmentId    String // external shipment identifier
+  routeId       String
+  route         Route    @relation(fields: [routeId], references: [id])
+  cycleId       String
+  cycle         Cycle    @relation(fields: [cycleId], references: [id])
+  sourceEventId String   @unique // idempotency key for station induct events
+  inductedAt    DateTime
+  status        String   @default("INDUCTED") // INDUCTED | ASSIGNED | DELIVERED | RETURNED | UNRESOLVED
+  createdAt     DateTime @default(now())
+
+  deliveryResult DeliveryResult?
+  allocation     AssignmentShipment?
+
+  @@unique([cycleId, shipmentId])
+  @@index([routeId])
+  @@index([cycleId])
+}
+
+// Driver self-assignment events from On-Road Application Integration.
+model Driver {
+  id              String                 @id @default(uuid())
+  driverId        String                 @unique // external driver identifier
+  name            String?
+  isActive        Boolean                @default(true)
+  updatedAt       DateTime               @updatedAt
+  weeklySummaries WeeklyPayrollSummary[]
+  createdAt       DateTime               @default(now())
+
+  assignments         Assignment[]
+  payrollRecords      PayrollRecord[]
+  user                User?
+  routeAuthorizations RouteAuthorization[]
+  cycleSummaries      CyclePayrollSummary[]
+}
+
+model Assignment {
+  id                   String               @id @default(uuid())
+  assignmentId         String // external assignment identifier
+  driverId             String
+  driver               Driver               @relation(fields: [driverId], references: [id])
+  routeId              String
+  route                Route                @relation(fields: [routeId], references: [id])
+  cycleId              String
+  cycle                Cycle                @relation(fields: [cycleId], references: [id])
+  type                 AssignmentType       @default(REGULAR)
+  assignedShipmentIds  String[] // legacy snapshot; AssignmentShipment is canonical
+  configSnapshot       Json?
+  allocations          AssignmentShipment[]
+  claimMode            Boolean              @default(false)
+  routeAuthorizationId String?              @unique
+  routeAuthorization   RouteAuthorization?  @relation(fields: [routeAuthorizationId], references: [id], onDelete: Restrict)
+  assignedCount        Int
+  deliveredCount       Int?
+  returnedCount        Int?
+  unresolvedCount      Int?
+  assignedAt           DateTime
+  returnedAt           DateTime?
+  sourceEventId        String               @unique // idempotency key for on-road assignment event
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deliveryResults DeliveryResult[]
+  payrollRecords  PayrollRecord[]
+
+  @@unique([cycleId, assignmentId])
+  @@index([driverId])
+  @@index([routeId])
+  @@index([cycleId])
+}
+
+// Return event detail: per-shipment delivery outcome tied to an assignment.
+model DeliveryResult {
+  id            String     @id @default(uuid())
+  assignmentId  String
+  assignment    Assignment @relation(fields: [assignmentId], references: [id])
+  shipmentId    String     @unique
+  shipment      Shipment   @relation(fields: [shipmentId], references: [id])
+  outcome       String // DELIVERED | RETURNED | UNRESOLVED
+  reason        String?
+  occurredAt    DateTime   @default(now())
+  recordedAt    DateTime   @default(now())
+  sourceEventId String     @unique // idempotency key for return event
+
+  @@index([assignmentId])
+}
+
+model PayrollRecord {
+  id           String        @id @default(uuid())
+  driverId     String
+  driver       Driver        @relation(fields: [driverId], references: [id])
+  cycleId      String
+  cycle        Cycle         @relation(fields: [cycleId], references: [id])
+  assignmentId String?
+  assignment   Assignment?   @relation(fields: [assignmentId], references: [id])
+  period       PayrollPeriod @default(DAILY)
+  periodStart  DateTime
+  periodEnd    DateTime
+
+  type               AssignmentType
+  payableRoutes      Int            @default(0)
+  routeEarnings      Decimal        @default(0) @db.Decimal(12, 2)
+  deliveredShipments Int            @default(0)
+  shipmentIncentive  Decimal        @default(0) @db.Decimal(12, 2)
+  totalAmount        Decimal        @default(0) @db.Decimal(12, 2)
+  currency           String         @default("EGP")
+
+  status               PayrollStatus @default(DRAFT)
+  calculatedAt         DateTime?
+  reviewedById         String?
+  reviewedBy           User?         @relation("PayrollReviewedBy", fields: [reviewedById], references: [id])
+  reviewedAt           DateTime?
+  calculationBreakdown Json?
+  approvedById         String?
+  approvedBy           User?         @relation("PayrollApprovedBy", fields: [approvedById], references: [id])
+  approvedAt           DateTime?
+  lockedAt             DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  adjustments PayrollAdjustment[]
+
+  @@unique([driverId, assignmentId, period])
+  @@index([cycleId])
+  @@index([driverId])
+  @@index([status])
+}
+
+// Post-approval corrections are recorded as adjustments, never as edits to
+// an approved/locked PayrollRecord.
+model PayrollAdjustment {
+  id              String        @id @default(uuid())
+  payrollRecordId String
+  payrollRecord   PayrollRecord @relation(fields: [payrollRecordId], references: [id])
+  amount          Decimal       @db.Decimal(12, 2)
+  reason          String
+  createdById     String
+  createdBy       User          @relation(fields: [createdById], references: [id])
+  sourceEventId   String?       @unique
+  createdAt       DateTime      @default(now())
+}
+
+// Staffing/capacity violations surfaced by Route Planning & Staffing Engine.
+model OperationalException {
+  id               String          @id @default(uuid())
+  cycleId          String
+  cycle            Cycle           @relation(fields: [cycleId], references: [id])
+  routeId          String?
+  type             ExceptionType
+  description      String
+  fingerprint      String?         @unique
+  resolutionReason String?
+  details          Json?
+  status           ExceptionStatus @default(OPEN)
+  resolvedById     String?
+  resolvedBy       User?           @relation("ExceptionResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt       DateTime?
+  createdAt        DateTime        @default(now())
+
+  @@index([cycleId])
+  @@index([status])
+}
+
+// Generic idempotency ledger for integration endpoints (belt-and-suspenders
+// alongside the unique sourceEventId columns above).
+model IdempotencyKey {
+  id               String   @id @default(uuid())
+  key              String   @unique
+  endpoint         String
+  requestHash      String?
+  responseSnapshot Json?
+  createdAt        DateTime @default(now())
+}
+
+model AssignmentShipment {
+  id           String     @id @default(uuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  shipmentId   String     @unique
+  shipment     Shipment   @relation(fields: [shipmentId], references: [id])
+
+  @@index([assignmentId])
+}
+
+model WeeklyPayrollSummary {
+  id               String   @id @default(uuid())
+  driverId         String
+  driver           Driver   @relation(fields: [driverId], references: [id])
+  weekStart        DateTime
+  weekEnd          DateTime
+  baseAmount       Decimal  @db.Decimal(14, 2)
+  adjustmentAmount Decimal  @db.Decimal(14, 2)
+  totalAmount      Decimal  @db.Decimal(14, 2)
+  currency         String   @default("EGP")
+  breakdown        Json
+  updatedAt        DateTime @updatedAt
+
+  @@unique([driverId, weekStart])
+}
+
+model AuditLog {
+  id                      String                 @id @default(uuid())
+  actorId                 String?
+  actor                   User?                  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  integrationCredentialId String?
+  integrationCredential   IntegrationCredential? @relation(fields: [integrationCredentialId], references: [id], onDelete: Restrict)
+  action                  String
+  entityType              String
+  entityId                String
+  before                  Json?
+  after                   Json?
+  reason                  String
+  createdAt               DateTime               @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model ImportApproval {
+  id           String    @id @default(uuid())
+  kind         String
+  approvedById String
+  approvedBy   User      @relation(fields: [approvedById], references: [id])
+  reason       String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+// Only read permissions are valid; the VIEWER role can never mutate records.
+model ViewerPermission {
+  id         String @id @default(uuid())
+  userId     String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  permission String
+
+  @@unique([userId, permission])
+}
+
+// Published immutable snapshots supplement the existing structured current config.
+model ConfigurationVersion {
+  id            String      @id @default(uuid())
+  cycleConfigId String
+  cycleConfig   CycleConfig @relation(fields: [cycleConfigId], references: [id], onDelete: Restrict)
+  version       Int
+  snapshot      Json
+  status        String      @default("DRAFT")
+  effectiveFrom DateTime
+  createdById   String?
+  createdBy     User?       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  reason        String
+  createdAt     DateTime    @default(now())
+  publishedAt   DateTime?
+
+  @@unique([cycleConfigId, version])
+}
+
+// Integration principals are deliberately not User rows or human roles.
+model IntegrationCredential {
+  id          String     @id @default(uuid())
+  name        String
+  keyHash     String     @unique
+  scopes      String[]
+  cycleIds    String[]   @default([])
+  createdById String
+  createdBy   User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  auditLogs   AuditLog[]
+}
+
+// Route access is separate from shipment ownership. Operations grants access;
+// drivers claim shipments through the existing unique allocation table.
+model RouteAuthorization {
+  id             String         @id @default(uuid())
+  cycleId        String
+  cycle          Cycle          @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  routeId        String
+  route          Route          @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  driverId       String
+  driver         Driver         @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  type           AssignmentType @default(REGULAR)
+  configSnapshot Json
+  assignedById   String
+  assignedBy     User           @relation(fields: [assignedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime       @default(now())
+  revokedAt      DateTime?
+  assignment     Assignment?
+
+  @@unique([cycleId, routeId, driverId, type])
+  @@index([driverId, cycleId])
+}
+
+// Derived, non-payable totals. Daily PayrollRecord is the sole payable ledger.
+model CyclePayrollSummary {
+  id               String   @id @default(uuid())
+  cycleId          String
+  cycle            Cycle    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  driverId         String
+  driver           Driver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  baseAmount       Decimal  @db.Decimal(14, 2)
+  adjustmentAmount Decimal  @db.Decimal(14, 2)
+  totalAmount      Decimal  @db.Decimal(14, 2)
+  currency         String   @default("EGP")
+  breakdown        Json
+  updatedAt        DateTime @updatedAt
+
+  @@unique([cycleId, driverId])
+}
