@@ -1,0 +1,25 @@
+{
+  "name": "Morning cycle",
+  "stationCode": "DAI4",
+  "date": "2026-12-20",
+  "reason": "Create volume-based operating cycle",
+  "operational": {
+    "staffingMode": "VOLUME",
+    "regularDriversPerRoute": 1,
+    "minShipmentsPerDriver": 1,
+    "maxShipmentsPerDriver": 70,
+    "rescueDriversPerRegularDrivers": 4,
+    "maxRescueDrivers": 0,
+    "maxTotalCapacity": null,
+    "multiDriverPerRoute": true
+  },
+  "financial": {
+    "fixedWagePerRegularRoute": "800.00",
+    "incentivePerDeliveredShipment": "8.00",
+    "fixedRescueWage": "100.00",
+    "rescueDeliveryIncentive": null,
+    "weeklyBudget": null,
+    "cycleBudget": null,
+    "currency": "EGP"
+  }
+}

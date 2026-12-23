@@ -1,0 +1,300 @@
+{
+  "cycleId": "8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11",
+  "driverId": "DRV-1001",
+  "assignmentId": "ASG-R101-DRV1001",
+  "assignedCount": 70,
+  "returnedAt": "2026-11-28T19:45:00+02:00",
+  "sourceEventId": "onroad-return-ASG-R101-DRV1001",
+  "results": [
+    {
+      "shipmentId": "SHP-0001",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0002",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0003",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0004",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0005",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0006",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0007",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0008",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0009",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0010",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0011",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0012",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0013",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0014",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0015",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0016",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0017",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0018",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0019",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0020",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0021",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0022",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0023",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0024",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0025",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0026",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0027",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0028",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0029",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0030",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0031",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0032",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0033",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0034",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0035",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0036",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0037",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0038",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0039",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0040",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0041",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0042",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0043",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0044",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0045",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0046",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0047",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0048",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0049",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0050",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0051",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0052",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0053",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0054",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0055",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0056",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0057",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0058",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0059",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0060",
+      "outcome": "DELIVERED"
+    },
+    {
+      "shipmentId": "SHP-0061",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0062",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0063",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0064",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0065",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0066",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0067",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0068",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0069",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    },
+    {
+      "shipmentId": "SHP-0070",
+      "outcome": "RETURNED",
+      "reason": "CUSTOMER_UNAVAILABLE"
+    }
+  ]
+}

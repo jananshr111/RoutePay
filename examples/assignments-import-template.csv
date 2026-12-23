@@ -1,0 +1,3 @@
+driverId,routeId,cycleId,assignmentId,assignedShipmentIds,assignedAt,type,sourceEventId
+DRV-1002,R-102,8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11,ASG-R102-DRV1002,SHP-1001;SHP-1002,2026-11-28T08:05:00+02:00,,onroad-assign-ASG-R102-DRV1002
+DRV-2002,R-102,8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11,ASG-R102-DRV2002-RESCUE,SHP-1003,2026-11-28T12:00:00+02:00,RESCUE,onroad-assign-ASG-R102-DRV2002-RESCUE

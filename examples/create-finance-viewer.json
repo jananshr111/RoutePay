@@ -1,0 +1,8 @@
+{
+  "email": "finance@example.com",
+  "name": "Finance Reviewer",
+  "role": "VIEWER",
+  "viewerPermissions": ["FINANCIAL_READ", "PAYROLL_READ"],
+  "password": "<12-72 byte random password>",
+  "reason": "Finance reads payroll and financial reports; rate and budget proposals go to the Owner outside RoutePay"
+}

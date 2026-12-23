@@ -1,0 +1,8 @@
+{
+  "results": [
+    { "shipmentId": "SHP-2001", "outcome": "DELIVERED", "deliveredAt": "2026-11-28T14:10:00+02:00" },
+    { "shipmentId": "SHP-2002", "outcome": "DELIVERED", "deliveredAt": "2026-11-28T14:35:00+02:00" },
+    { "shipmentId": "SHP-2003", "outcome": "UNDELIVERED", "reason": "CUSTOMER_UNAVAILABLE", "deliveredAt": "2026-11-28T15:00:00+02:00" }
+  ],
+  "sourceEventId": "drv1001-results-2026-11-28-0001"
+}

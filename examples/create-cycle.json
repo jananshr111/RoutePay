@@ -1,0 +1,22 @@
+{
+  "name": "DAI4 2026-11-28",
+  "date": "2026-11-28",
+  "reason": "Initial cycle configuration",
+  "operational": {
+    "regularDriversPerRoute": 1,
+    "minShipmentsPerDriver": 20,
+    "maxShipmentsPerDriver": 80,
+    "maxRescueDrivers": 4,
+    "maxTotalCapacity": null,
+    "multiDriverPerRoute": false
+  },
+  "financial": {
+    "fixedWagePerRegularRoute": "250.00",
+    "incentivePerDeliveredShipment": "10.00",
+    "fixedRescueWage": "150.00",
+    "rescueDeliveryIncentive": "5.00",
+    "weeklyBudget": "50000.00",
+    "cycleBudget": "10000.00",
+    "currency": "EGP"
+  }
+}

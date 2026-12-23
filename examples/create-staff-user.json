@@ -1,0 +1,7 @@
+{
+  "email": "ops.lead@example.com",
+  "name": "Operations Lead",
+  "role": "OPERATIONS",
+  "password": "<12-72 byte random password>",
+  "reason": "Station operations lead: ingestion, induction, staffing and route authorizations"
+}

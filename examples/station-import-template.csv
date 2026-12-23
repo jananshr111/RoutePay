@@ -1,0 +1,4 @@
+shipmentId,routeId,cycleId,inductedAt,sourceEventId
+SHP-1001,R-102,8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11,2026-11-28T06:11:00+02:00,station-SHP-1001-induct
+SHP-1002,R-102,8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11,2026-11-28T06:12:00+02:00,station-SHP-1002-induct
+SHP-1003,R-102,8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11,2026-11-28T06:13:00+02:00,station-SHP-1003-induct

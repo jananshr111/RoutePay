@@ -1,0 +1,7 @@
+{
+  "changes": {
+    "maxRescueDrivers": 5,
+    "cycleBudget": "12000.00"
+  },
+  "reason": "Peak-day rescue allowance agreed with station lead"
+}

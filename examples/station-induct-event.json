@@ -1,0 +1,7 @@
+{
+  "shipmentId": "SHP-0001",
+  "routeId": "R-101",
+  "cycleId": "8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11",
+  "inductedAt": "2026-11-28T06:15:00+02:00",
+  "sourceEventId": "station-SHP-0001-induct"
+}

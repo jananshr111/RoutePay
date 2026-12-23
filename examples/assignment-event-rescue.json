@@ -1,0 +1,14 @@
+{
+  "cycleId": "8b1c6f0e-4f7a-4c2e-9a51-3d2e7c9b0a11",
+  "routeId": "R-101",
+  "driverId": "DRV-2001",
+  "assignmentId": "ASG-R101-DRV2001-RESCUE",
+  "assignedShipmentIds": [
+    "SHP-0071",
+    "SHP-0072",
+    "SHP-0073"
+  ],
+  "assignedAt": "2026-11-28T12:30:00+02:00",
+  "type": "RESCUE",
+  "sourceEventId": "onroad-assign-ASG-R101-DRV2001-RESCUE"
+}

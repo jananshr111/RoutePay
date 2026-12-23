@@ -1,0 +1,5 @@
+{
+  "routeAuthorizationId": "c2a9e4b7-5d31-4f0a-9e68-7b1d3c5f2a04",
+  "shipmentIds": ["SHP-2001", "SHP-2002", "SHP-2003"],
+  "sourceEventId": "drv1001-claim-2026-11-28-0001"
+}

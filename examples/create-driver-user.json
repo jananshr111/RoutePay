@@ -1,0 +1,8 @@
+{
+  "email": "drv1001@example.com",
+  "name": "Driver One",
+  "role": "DRIVER",
+  "driverId": "3f6c2a1e-7b4d-4e9a-8c15-2d0b9e6f4a77",
+  "password": "<12-72 byte random password>",
+  "reason": "Self-service account for driver DRV-1001 (driverId is the internal Driver UUID from POST /api/drivers)"
+}

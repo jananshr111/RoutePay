@@ -1,0 +1,18 @@
+{
+  "type": "REGULAR",
+  "status": "CALCULATED",
+  "period": "DAILY",
+  "payableRoutes": 1,
+  "deliveredShipments": 60,
+  "routeEarnings": "250.00",
+  "shipmentIncentive": "600.00",
+  "totalAmount": "850.00",
+  "currency": "EGP",
+  "calculationBreakdown": {
+    "assigned": 70,
+    "delivered": 60,
+    "returned": 10,
+    "unresolved": 0,
+    "formula": "payableRoutes(1) * fixedWagePerRegularRoute + delivered * incentivePerDeliveredShipment"
+  }
+}
