@@ -1,0 +1,28 @@
+{
+  "name": "routepay-frontend",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/data.test.js tests/driver.test.js tests/demo-scope.test.js tests/scope.test.js",
+    "test:ui": "playwright test",
+    "test:live": "node --test --test-concurrency=1 tests/live.test.cjs tests/station-live.test.cjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.468.0",
+    "@fontsource-variable/manrope": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@playwright/test": "^1.56.1"
+  }
+}

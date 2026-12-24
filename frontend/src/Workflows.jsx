@@ -1,0 +1,75 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { X, ArrowRight, LoaderCircle } from 'lucide-react';
+
+export function Sheet({title,subtitle,children,onClose,closeOnBackdrop=true}) {
+  const ref=useRef(null);
+  useEffect(()=>{const node=ref.current;const previous=document.activeElement;if(!node.open)node.showModal();return ()=>{node.close();previous?.focus?.();};},[]);
+  return <dialog ref={ref} className="sheet" aria-labelledby="sheet-title" onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(closeOnBackdrop&&e.target===ref.current)onClose();}}><div className="sheet-body"><header className="sheet-head"><div><p className="eyebrow">WORKSPACE ACTION</p><h2 id="sheet-title">{title}</h2>{subtitle&&<p className="muted">{subtitle}</p>}</div><button className="icon-button" aria-label="Close panel" onClick={onClose}><X size={20}/></button></header>{children}</div></dialog>;
+}
+export function ActionForm({spec,onClose,onSuccess}) {
+  const [values,setValues]=useState(()=>Object.fromEntries((spec.fields||[]).map(f=>[f.name,f.value??''])));
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState(null);
+  async function submit(e){e.preventDefault();setBusy(true);setError('');try{const res=await spec.run(values);if(spec.showResult)setResult(res);else{onSuccess(spec.success||'Changes saved.');onClose();}}catch(err){setError(err.code==='TIMEOUT'||err.code==='NETWORK'?`${err.message}. The request may have reached the server. Retry this same form for event requests, or refresh before repeating a payroll transition.`:err.status===409?`${err.message}. Refresh to check the latest state before trying again.`:err.message);}finally{setBusy(false);}}
+  return <Sheet title={spec.title} subtitle={spec.subtitle} closeOnBackdrop={false} onClose={()=>{if(!busy)onClose();}}><form className="stack" onSubmit={submit}>{spec.description&&<p className="notice">{spec.description}</p>}{(spec.fields||[]).filter(f=>!f.visibleWhen||f.visibleWhen(values)).map(f=><label className="field" key={f.name}><span>{f.label}{f.required!==false&&<span className="required"> *</span>}</span>{f.type==='select'?<select required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}><option value="">Select an option</option>{f.options.map(o=><option key={o.value??o} value={o.value??o}>{o.label??o}</option>)}</select>:f.type==='textarea'?<textarea required={f.required!==false} rows={f.rows||4} value={values[f.name]} placeholder={f.placeholder} maxLength={f.maxLength||1000000} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input type={f.type||'text'} required={f.required!==false} value={values[f.name]} min={f.min} max={f.max} step={f.step} minLength={f.minLength} maxLength={f.maxLength||1000} placeholder={f.placeholder} autoComplete={f.autoComplete||'off'} onChange={e=>setValues({...values,[f.name]:e.target.value})}/ >}{f.help&&<small>{f.help}</small>}</label>)}{error&&<div className="notice error" role="alert">{error}</div>}{result?<><div className="notice success" role="status">Request completed. Review the server response below.</div><pre className="json-view">{JSON.stringify(result,null,2)}</pre><button type="button" className="button primary" onClick={()=>{onSuccess(spec.success||'Data refreshed.');onClose();}}>Done</button></>:<div className="form-actions"><button type="button" className="button" disabled={busy} onClick={onClose}>Cancel</button><button className={'button '+(spec.danger?'danger':'primary')} disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:<ArrowRight size={16}/>} {busy?'Saving…':spec.submit||'Save changes'}</button></div>}</form></Sheet>;
+}
+export const eventId=()=>`ui-${crypto.randomUUID()}`;
+const now=()=>new Date().toISOString();
+const todayCairo=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const text=(name,label,extra={})=>({name,label,...extra});
+const numeric=(name,label,value,min=0)=>({name,label,type:'number',value,min,step:1});
+export function createCycleSpec(client) {
+  const optionalInt = (name, title) => ({...numeric(name, title, '', 1), required: false, help: 'Leave blank to use the standard rule.'});
+  return {title:'Create operating cycle', subtitle:'Volume-based headcount is calculated automatically. Operations chooses the named drivers.',
+    fields:[text('stationCode','Station code',{placeholder:'DAI4',maxLength:32,help:'Letters, numbers, underscores or hyphens. Saved in uppercase.'}),
+      text('name','Cycle name',{placeholder:'Morning cycle'}),
+      text('date','Operating date',{type:'date',value:todayCairo()}),
+      {name:'staffingMode',label:'Staffing calculation',type:'select',value:'VOLUME',options:[{value:'VOLUME',label:'Automatic headcount from inducted volume'},{value:'FIXED',label:'Legacy fixed drivers per route'}]},
+      {...numeric('regularDriversPerRoute','Regular drivers per route (FIXED mode only)',1,1),visibleWhen:v=>v.staffingMode==='FIXED'},
+      numeric('minShipmentsPerDriver','Minimum shipments per driver',1),
+      numeric('maxShipmentsPerDriver','Maximum shipments per driver',70,1),
+      numeric('rescueDriversPerRegularDrivers','Regular drivers per rescue driver',4,1),
+      {...numeric('maxRescueDrivers','Maximum rescue drivers (FIXED mode only)',3),visibleWhen:v=>v.staffingMode==='FIXED'},
+      {name:'multiDriverPerRoute',label:'Route allocation',visibleWhen:v=>v.staffingMode==='FIXED',type:'select',value:'false',options:[{value:'false',label:'One regular driver per route'},{value:'true',label:'Multiple regular drivers per route'}]},
+      optionalInt('maxTotalCapacity','Maximum cycle capacity (optional)'),
+      optionalInt('shipmentTargetPerRoute','Shipment target per route (optional)'),
+      optionalInt('maxDriversPerRoute','Maximum drivers per route (optional)'),
+      optionalInt('routeShipmentCapacity','Route shipment capacity (optional)'),
+      optionalInt('maxConcurrentRoutesPerDriver','Maximum concurrent routes per driver (optional)'),
+      text('fixedWagePerRegularRoute','Regular route wage (EGP)',{type:'number',step:'0.01',min:0,value:'250.00'}),
+      text('incentivePerDeliveredShipment','Delivered shipment incentive (EGP)',{type:'number',step:'0.01',min:0,value:'10.00'}),
+      text('fixedRescueWage','Fixed rescue wage (EGP)',{type:'number',step:'0.01',min:0,value:'100.00'}),
+      text('rescueDeliveryIncentive','Rescue shipment incentive (EGP)',{type:'number',step:'0.01',min:0,required:false}),
+      text('cycleBudget','Cycle budget (EGP)',{type:'number',step:'0.01',min:0,required:false}),
+      text('weeklyBudget','Weekly budget for this cycle (EGP)',{type:'number',step:'0.01',min:0,required:false}),
+      text('reason','Setup reason',{type:'textarea',rows:2,maxLength:1000})],
+    submit:'Create cycle',
+    run:v=>client.request('/config/cycles',{method:'POST',body:{name:v.name,date:v.date,stationCode:v.stationCode.trim().toUpperCase(),reason:v.reason,
+      operational:{staffingMode:v.staffingMode,rescueDriversPerRegularDrivers:Number(v.rescueDriversPerRegularDrivers),regularDriversPerRoute:Number(v.regularDriversPerRoute),minShipmentsPerDriver:Number(v.minShipmentsPerDriver),
+        maxShipmentsPerDriver:Number(v.maxShipmentsPerDriver),maxRescueDrivers:Number(v.maxRescueDrivers),multiDriverPerRoute:v.staffingMode==='VOLUME'||v.multiDriverPerRoute==='true',
+        ...Object.fromEntries(['maxTotalCapacity','shipmentTargetPerRoute','maxDriversPerRoute','routeShipmentCapacity','maxConcurrentRoutesPerDriver'].map(key=>[key,v[key]===''?null:Number(v[key])]))},
+      financial:{fixedWagePerRegularRoute:v.fixedWagePerRegularRoute,incentivePerDeliveredShipment:v.incentivePerDeliveredShipment,
+        fixedRescueWage:v.fixedRescueWage,rescueDeliveryIncentive:v.rescueDeliveryIncentive||null,cycleBudget:v.cycleBudget||null,weeklyBudget:v.weeklyBudget||null,currency:'EGP'}}}),
+    success:'Operating cycle created.'};
+}
+export function inductSpec(client,cycleId){return {title:'Induct a shipment',subtitle:'Create a station event for the selected operating cycle.',fields:[text('shipmentId','Shipment ID'),text('routeId','External route ID',{help:'An unknown route is created automatically.'}),text('inductedAt','Inducted at (ISO timestamp)',{value:now(),help:'Include Z or an explicit timezone offset.'}),text('sourceEventId','Source event ID',{value:eventId(),help:'Keep this ID when retrying the same event.'})],submit:'Induct shipment',run:v=>client.request('/station/induct-events',{method:'POST',body:{...v,cycleId}}),success:'Shipment event accepted.'};}
+export function assignmentSpec(client,cycleId,routes,drivers,shipments,route){const r=route||routes[0];return {title:'Assign a driver',subtitle:'Each shipment can belong to only one assignment.',fields:[{name:'routeId',label:'Route',type:'select',value:r?.routeId||'',options:routes.map(x=>({value:x.routeId,label:x.routeId}))},{name:'driverId',label:'Active driver',type:'select',options:drivers.filter(x=>x.isActive).map(x=>({value:x.driverId,label:`${x.name||x.driverId} · ${x.driverId}`}))},{name:'type',label:'Assignment type',type:'select',value:'REGULAR',options:['REGULAR','RESCUE']},text('assignmentId','External assignment ID',{value:`ASG-${crypto.randomUUID().slice(0,8)}`}),text('assignedShipmentIds','Shipment IDs (one per line)',{type:'textarea',rows:6,value:shipments.filter(x=>x.routeId===r?.id&&x.status==='INDUCTED').map(x=>x.shipmentId).join('\n'),help:'Only inducted shipments from the selected route are accepted. Changing the route does not change this list automatically.'}),text('assignedAt','Assigned at (ISO timestamp)',{value:now()}),text('sourceEventId','Source event ID',{value:eventId()})],submit:'Create assignment',run:v=>client.request('/on-road/assignment-events',{method:'POST',body:{...v,assignedShipmentIds:v.assignedShipmentIds.split(/[\s,;]+/).filter(Boolean),cycleId}}),showResult:true};}
+export function returnSpec(client,cycleId,assignment){return {title:'Record final return',subtitle:assignment.assignmentId,description:'Final returns cannot be edited. List every allocated shipment exactly once. Non-delivery outcomes need a reason.',fields:[text('returnedAt','Returned at (ISO timestamp)',{value:now()}),text('results','Shipment results (JSON)',{type:'textarea',rows:12,value:JSON.stringify((assignment.assignedShipmentIds||[]).map(shipmentId=>({shipmentId,outcome:'',reason:''})),null,2),help:'Choose DELIVERED, RETURNED or UNRESOLVED for each shipment. No outcomes are assumed. Add reason for non-delivery.'}),text('sourceEventId','Source event ID',{value:eventId()})],submit:'Submit final return',run:v=>{let results;try{results=JSON.parse(v.results);}catch{throw new Error('Results must be a valid JSON array.');}if(!Array.isArray(results))throw new Error('Results must be a JSON array.');if(results.some(r=>!r||typeof r!=='object'||!['DELIVERED','RETURNED','UNRESOLVED'].includes(r.outcome)))throw new Error('Set a valid outcome for every shipment before submitting.');if(results.some(r=>r.reason!=null&&typeof r.reason!=='string'))throw new Error('Each reason must be text.');if(results.some(r=>r.outcome!=='DELIVERED'&&!r.reason?.trim()))throw new Error('Returned and unresolved shipments need a reason.');return client.request('/on-road/return-events',{method:'POST',body:{cycleId,driverId:assignment.driver.driverId,assignmentId:assignment.assignmentId,assignedCount:assignment.assignedCount,returnedAt:v.returnedAt,sourceEventId:v.sourceEventId,results:results.map(r=>({...r,...(!r.reason?.trim()?{reason:null}:{reason:r.reason.trim()})}))}});},showResult:true};}
+export function confirmSpec(client,title,path,{description,reason=false,body={},danger=false,submit='Confirm'}={}){return {title,description,fields:reason?[text('reason','Reason',{type:'textarea',rows:3,maxLength:1000})]:[],danger,submit,run:v=>client.request(path,{method:'POST',body:{...body,...v}}),success:`${title} completed.`};}
+export function driverSpec(client,driver){return {title:driver?'Edit driver':'Add a driver',fields:[...(!driver?[text('driverId','External driver ID')]:[]),text('name','Full name',{value:driver?.name||'',required:!!driver}),...(driver?[{name:'isActive',label:'Status',type:'select',value:String(driver.isActive),options:[{value:'true',label:'Active'},{value:'false',label:'Inactive'}]}]:[])],run:v=>client.request(driver?`/drivers/${driver.id}`:'/drivers',{method:driver?'PATCH':'POST',body:driver?{name:v.name,isActive:v.isActive==='true'}:{driverId:v.driverId,...(v.name?{name:v.name}:{})}}),success:'Driver profile saved.'};}
+export function adjustmentSpec(client,record){return {title:'Add payroll adjustment',subtitle:'The original payroll record will remain unchanged.',fields:[text('amount','Adjustment amount (EGP)',{type:'number',step:'0.01',help:'Use a negative amount for deductions. Zero is not allowed.'}),text('reason','Reason',{type:'textarea',maxLength:500}),text('sourceEventId','Source event ID',{value:eventId()})],run:v=>client.request(`/payroll/${record.id}/adjustments`,{method:'POST',body:v}),success:'Adjustment recorded in the audit trail.'};}
+
+export function authorizationSpec(client,cycleId,routes,drivers,route) {
+  return {title:'Authorize a driver', subtitle:'Let a linked Driver account claim shipments on this route.',
+    description:'The driver must have an active Driver login. This saves the current rules and freezes configuration changes. A revoked authorization cannot be reissued for the same route, driver and type.',
+    fields:[{name:'routeId',label:'Route',type:'select',value:route?.routeId||routes[0]?.routeId||'',options:routes.map(r=>({value:r.routeId,label:r.routeId}))},
+      {name:'driverId',label:'Active driver',type:'select',options:(drivers||[]).filter(d=>d.isActive).map(d=>({value:d.driverId,label:`${d.name||d.driverId} · ${d.driverId}`}))},
+      {name:'type',label:'Assignment type',type:'select',value:'REGULAR',options:['REGULAR','RESCUE']}],
+    submit:'Authorize driver', run:v=>client.request('/assignments/route-authorizations',{method:'POST',body:{...v,cycleId}}),success:'Driver authorized for the route.'};
+}
+
+export function prepareReviewSpec(client,assignment) {
+  return {title:'Prepare payroll for review',subtitle:assignment.assignmentId,
+    description:'Retrieve or calculate this final assignment’s daily record, then submit it for Owner review if it is CALCULATED. Existing approved and locked records stay unchanged. Operations does not receive financial amounts.',
+    fields:[],submit:'Prepare for review',showResult:true,
+    run:async()=>{const result=await client.request('/payroll/calculate',{method:'POST',body:{assignmentId:assignment.id}});const record=result.record;if(!record?.id)throw new Error('The server did not return a payroll record. Refresh before retrying.');return record.status==='CALCULATED'?client.request(`/payroll/${encodeURIComponent(record.id)}/submit-for-review`,{method:'POST',body:{}}):record;}};
+}
