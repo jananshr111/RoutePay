@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://routepay-2taf.onrender.com/api/:path*"
-    }
-  ]
-}
